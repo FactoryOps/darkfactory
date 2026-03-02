@@ -1,0 +1,19 @@
+# {{ display_name }} System Specification
+
+## What is {{ display_name }}
+
+{{ api_description or display_name + " is a REST API service." }}
+
+API Version: {{ api_version }}
+
+{{ display_name }} is accessed through its public HTTP API.
+
+## Public Endpoints
+
+{{ endpoints_table }}
+
+## Constraints
+
+- **Stable JSON contract**: Response shapes must not change between calls for the same input. New fields may be added (additive changes), but existing required fields must not be removed or renamed.
+- **Status code correctness**: Successful operations return 2xx. Not-found returns 404. The API must not return 5xx for valid inputs.
+- **Health endpoint availability**: `GET {{ health_path }}` must return HTTP 200 when the service is running.

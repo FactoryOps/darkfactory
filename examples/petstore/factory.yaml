@@ -1,0 +1,22 @@
+project:
+  name: petstore                          # Short name (used in IDs, logs, run dirs)
+  display_name: Petstore API (Python)     # Human-readable name (shown in banners)
+
+service:
+  base_url: ${PETSTORE_URL:http://localhost:8000}  # Target API URL (supports ${ENV:default})
+  health_path: /health                    # Health check endpoint — must return 200
+  health_timeout: 30                      # Seconds to wait for health check to pass
+
+# No Docker — run the app locally with auto-reload:
+#   cd examples/petstore && uvicorn app.main:app --port 8000 --reload
+# Use --skip-docker flag with `darkfactory auto`
+
+packs:
+  default: inputs/scenario_pack.defaults.json       # Default scenario pack (run every iteration)
+  holdout: inputs/holdout/scenario_pack.holdout.json # Holdout pack (for gate mode validation)
+
+spec_dir: spec              # Directory with contract.yaml, system.md, agent prompts
+baselines_dir: baselines    # Directory for saved plan signature baselines
+runs_dir: runs              # Directory for per-run artifacts (timestamped subdirs)
+
+signature_fields: []        # Fields used for determinism/baseline assertions (empty = disabled)

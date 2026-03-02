@@ -1,0 +1,20 @@
+# {{ display_name }} Dark Factory — Docker Compose
+#
+# TODO: Configure this for your {{ display_name }} service.
+# Replace the image/build section with your actual service.
+
+services:
+  {{ project_name | replace('-', '_') }}:
+    # Option 1: Use a pre-built image
+    # image: your-registry/{{ project_name }}:latest
+
+    # Option 2: Build from source
+    # build:
+    #   context: ../..
+    #   dockerfile: Dockerfile
+
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+    restart: "no"

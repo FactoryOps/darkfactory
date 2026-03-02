@@ -1,0 +1,42 @@
+# {{ display_name }} Acceptance Criteria
+
+<!-- DETERMINISM_OPTIONAL: Remove this marker to make determinism a hard gate requirement. -->
+
+Each checklist item is testable via HTTP responses only.
+
+---
+
+## 1. Contract Compliance
+
+- [ ] `GET {{ health_path }}` returns HTTP 200.
+{% for ep in endpoints %}
+{% if ep.method == 'GET' and not ep.has_path_params %}
+- [ ] `{{ ep.method }} {{ ep.path }}` returns HTTP 200 with a JSON response.
+{% endif %}
+{% endfor %}
+- [ ] Error responses (404) contain `error` or `message` fields.
+- [ ] Response shapes do not change between identical calls (no structural drift).
+- [ ] No required field is ever absent from a response that should contain it.
+
+## 2. CRUD Operations
+
+{% for ep in endpoints %}
+{% if ep.crud_type == 'create' %}
+- [ ] `{{ ep.method }} {{ ep.path }}` creates a resource and returns the created object.
+{% endif %}
+{% if ep.crud_type == 'get' %}
+- [ ] `{{ ep.method }} {{ ep.path }}` returns the requested resource.
+{% endif %}
+{% if ep.crud_type == 'update' %}
+- [ ] `{{ ep.method }} {{ ep.path }}` updates the resource and returns the updated object.
+{% endif %}
+{% if ep.crud_type == 'delete' %}
+- [ ] `{{ ep.method }} {{ ep.path }}` deletes the resource.
+{% endif %}
+{% endfor %}
+
+## 3. Error Handling
+
+- [ ] Requesting a non-existent resource returns HTTP 404.
+- [ ] Sending an invalid request body returns HTTP 400.
+- [ ] Missing required fields in a POST/PUT return HTTP 400.

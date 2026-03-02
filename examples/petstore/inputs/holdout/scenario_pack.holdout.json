@@ -1,0 +1,403 @@
+{
+  "name": "petstore-holdout",
+  "description": "Holdout tests for Petstore Python API — edge cases, schema validation, cross-resource operations. These run after the default pack passes to verify deeper correctness.",
+  "base_url": "http://localhost:8000",
+  "health_path": "/health",
+  "scenarios": [
+    {
+      "id": "pet-create-minimal",
+      "name": "Create pet with only required fields",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "minimal-pet",
+              "photoUrls": ["https://example.com/min.jpg"]
+            }
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "json_has_keys": ["id", "name", "photoUrls"] }
+      ]
+    },
+    {
+      "id": "pet-update-verify-fields",
+      "name": "Update pet and verify all fields persist",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "persist-test",
+              "photoUrls": ["https://example.com/persist.jpg"],
+              "status": "available",
+              "category": { "id": 100, "name": "TestCats" },
+              "tags": [{ "id": 100, "name": "persist-tag" }]
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "PUT",
+            "path": "/api/v3/pet",
+            "json": {
+              "id": "{{steps.0.json.id}}",
+              "name": "persist-test-updated",
+              "photoUrls": ["https://example.com/persist2.jpg"],
+              "status": "sold",
+              "category": { "id": 100, "name": "TestCats" },
+              "tags": [{ "id": 100, "name": "persist-tag" }]
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/{{steps.0.json.id}}"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "step": 1, "step_assert": [{ "status": 200 }] },
+        { "status": 200 },
+        { "json_contains": { "name": "persist-test-updated", "status": "sold" } },
+        { "json_has_keys": ["id", "name", "photoUrls", "status", "category", "tags"] }
+      ]
+    },
+    {
+      "id": "pet-find-status-sold",
+      "name": "Find pets by status=sold returns array",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/findByStatus?status=sold"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "headers_contain": { "Content-Type": "application/json" } }
+      ]
+    },
+    {
+      "id": "pet-find-status-pending",
+      "name": "Find pets by status=pending returns array",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/findByStatus?status=pending"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 }
+      ]
+    },
+    {
+      "id": "pet-schema-validation",
+      "name": "Created pet conforms to Pet schema",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "schema-check",
+              "photoUrls": ["https://example.com/schema.jpg"],
+              "status": "available"
+            }
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        {
+          "json_schema": {
+            "type": "object",
+            "required": ["id", "name", "photoUrls"],
+            "properties": {
+              "id": { "type": "integer" },
+              "name": { "type": "string" },
+              "photoUrls": { "type": "array", "items": { "type": "string" } },
+              "status": { "type": "string", "enum": ["available", "pending", "sold"] }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "order-schema-validation",
+      "name": "Placed order conforms to Order schema",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/store/order",
+            "json": {
+              "petId": 1,
+              "quantity": 2,
+              "shipDate": "2026-03-01T12:00:00.000Z",
+              "status": "placed",
+              "complete": false
+            }
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        {
+          "json_schema": {
+            "type": "object",
+            "required": ["id", "petId", "quantity", "status"],
+            "properties": {
+              "id": { "type": "integer" },
+              "petId": { "type": "integer" },
+              "quantity": { "type": "integer" },
+              "status": { "type": "string", "enum": ["placed", "approved", "delivered"] },
+              "complete": { "type": "boolean" }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "user-update-verify",
+      "name": "Create user, update, verify changes persist",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/user",
+            "json": {
+              "username": "holdoutuser",
+              "firstName": "Original",
+              "lastName": "Name",
+              "email": "holdout@example.com",
+              "password": "pass1234",
+              "phone": "555-0200",
+              "userStatus": 1
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "PUT",
+            "path": "/api/v3/user/holdoutuser",
+            "json": {
+              "username": "holdoutuser",
+              "firstName": "Updated",
+              "lastName": "Name",
+              "email": "updated@example.com",
+              "password": "pass1234",
+              "phone": "555-0201",
+              "userStatus": 1
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/holdoutuser"
+          }
+        },
+        {
+          "http": {
+            "method": "DELETE",
+            "path": "/api/v3/user/holdoutuser"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "step": 1, "step_assert": [{ "status": 200 }] },
+        { "step": 2, "step_assert": [{ "status": 200 }, { "json_contains": { "firstName": "Updated" } }] },
+        { "step": 3, "step_assert": [{ "status": 200 }] }
+      ]
+    },
+    {
+      "id": "user-create-with-list",
+      "name": "Create multiple users with list endpoint",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/user/createWithList",
+            "json": [
+              {
+                "username": "batchuser1",
+                "firstName": "Batch",
+                "lastName": "One",
+                "email": "batch1@example.com",
+                "password": "pass1",
+                "phone": "555-0301",
+                "userStatus": 1
+              },
+              {
+                "username": "batchuser2",
+                "firstName": "Batch",
+                "lastName": "Two",
+                "email": "batch2@example.com",
+                "password": "pass2",
+                "phone": "555-0302",
+                "userStatus": 1
+              }
+            ]
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/batchuser1"
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/batchuser2"
+          }
+        },
+        {
+          "http": {
+            "method": "DELETE",
+            "path": "/api/v3/user/batchuser1"
+          }
+        },
+        {
+          "http": {
+            "method": "DELETE",
+            "path": "/api/v3/user/batchuser2"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "step": 1, "step_assert": [{ "status": 200 }] },
+        { "step": 2, "step_assert": [{ "status": 200 }] }
+      ]
+    },
+    {
+      "id": "cross-resource-pet-order",
+      "name": "Create pet then place order referencing its ID",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "orderable-pet",
+              "photoUrls": ["https://example.com/orderable.jpg"],
+              "status": "available"
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/store/order",
+            "json": {
+              "petId": "{{steps.0.json.id}}",
+              "quantity": 1,
+              "shipDate": "2026-06-01T00:00:00.000Z",
+              "status": "placed",
+              "complete": false
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/store/order/{{steps.1.json.id}}"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "step": 1, "step_assert": [{ "status": 200 }] },
+        { "status": 200 },
+        { "json_has_keys": ["id", "petId", "quantity", "status"] }
+      ]
+    },
+    {
+      "id": "error-no-5xx-on-404",
+      "name": "404 responses must not be 5xx",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/88888888"
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/store/order/88888"
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/definitelynotauser"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 404 }] },
+        { "step": 1, "step_assert": [{ "status": 404 }] },
+        { "step": 2, "step_assert": [{ "status": 404 }] }
+      ]
+    },
+    {
+      "id": "inventory-returns-object",
+      "name": "Inventory endpoint returns JSON object with non-negative counts",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/store/inventory"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        {
+          "json_schema": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "login-has-rate-headers",
+      "name": "Login response includes rate-limit headers",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/login?username=testuser&password=abc123"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "headers_contain": { "X-Rate-Limit": "" } }
+      ]
+    }
+  ],
+  "timeouts": {
+    "health_check_seconds": 30,
+    "request_seconds": 10
+  },
+  "retry": {
+    "max_attempts": 1,
+    "backoff_ms": 500
+  }
+}

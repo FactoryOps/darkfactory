@@ -1,0 +1,22 @@
+# {{ display_name }} Invariants
+
+These invariants must hold at all times. Any violation is a test failure.
+
+## Core Invariants
+
+- **Contract compliance**: Every successful response must contain the fields defined in `contract.yaml`.
+- **No unexpected removal of fields**: Required fields listed in `contract.yaml` must always be present in responses. New fields may appear (additive), but required fields must not disappear.
+- **Error contract compliance**: Error responses (4xx) must contain at minimum an error message field.
+- **Health endpoint availability**: `GET {{ health_path }}` must return HTTP 200 when the service is running.
+- **Status code correctness**: Successful operations return 2xx. Not-found returns 404. The API must not return 5xx for valid inputs.
+- **Idempotent reads**: GET requests with the same parameters must return the same result (assuming no intervening writes).
+
+## Allowed Nondeterminism
+
+(None defined for v0. This section is intentionally empty.)
+
+If future features introduce controlled nondeterminism, document them here with:
+
+- Which fields are affected.
+- Under what conditions nondeterminism is permitted.
+- How tests should handle the variance.

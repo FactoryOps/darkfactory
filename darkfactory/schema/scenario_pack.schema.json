@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScenarioPack",
+  "description": "A scenario pack for the Dark Factory runner",
+  "type": "object",
+  "required": ["name", "description", "base_url", "scenarios"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Unique name for this scenario pack"
+    },
+    "description": {
+      "type": "string",
+      "description": "What behavior this pack validates"
+    },
+    "base_url": {
+      "type": "string",
+      "description": "Base URL of the target API",
+      "default": "http://localhost:8080"
+    },
+    "health_path": {
+      "type": "string",
+      "description": "Health check endpoint path",
+      "default": "/health"
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "header": { "type": "string", "description": "Auth header name", "default": "Authorization" },
+        "key_env": {
+          "type": "string",
+          "description": "Environment variable containing the API key"
+        }
+      }
+    },
+    "timeouts": {
+      "type": "object",
+      "properties": {
+        "health_check_seconds": { "type": "integer" },
+        "request_seconds": { "type": "integer" },
+        "scenario_seconds": { "type": "integer" }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "properties": {
+        "max_attempts": { "type": "integer" },
+        "backoff_ms": { "type": "integer" }
+      }
+    },
+    "signature_fields": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Fields used for plan_signature and baseline assertions. Overrides factory.yaml defaults."
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      }
+    }
+  },
+  "$defs": {
+    "Scenario": {
+      "type": "object",
+      "required": ["id", "name", "steps", "assert"],
+      "properties": {
+        "id": { "type": "string", "description": "Unique scenario identifier" },
+        "name": { "type": "string", "description": "Descriptive name" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["http"],
+                "properties": {
+                  "http": {
+                    "type": "object",
+                    "required": ["method", "path"],
+                    "properties": {
+                      "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+                      "path": { "type": "string", "description": "API path, supports {{steps.N.field}} templates" },
+                      "json": { "description": "Optional JSON request body" },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string" },
+                        "description": "Per-request headers (merged with global auth)"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["sleep_ms"],
+                "properties": {
+                  "sleep_ms": { "type": "integer", "description": "Milliseconds to sleep" }
+                }
+              }
+            ]
+          }
+        },
+        "assert": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "integer", "description": "Expected HTTP status code" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["json_has_keys"],
+                "properties": {
+                  "json_has_keys": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Keys that must exist in the response JSON"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["json_contains"],
+                "properties": {
+                  "json_contains": {
+                    "type": "object",
+                    "description": "Key-value pairs to match. Supports dotted paths. Strings use substring match, arrays use subset match."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["json_compare"],
+                "properties": {
+                  "json_compare": {
+                    "type": "object",
+                    "description": "Numeric comparisons. Keys are JSON paths, values are objects with operators: gte, lte, gt, lt, eq.",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "gte": { "type": "number" },
+                        "lte": { "type": "number" },
+                        "gt": { "type": "number" },
+                        "lt": { "type": "number" },
+                        "eq": { "type": "number" }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["deterministic"],
+                "properties": {
+                  "deterministic": {
+                    "type": "object",
+                    "properties": {
+                      "compare": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "JSON paths to compare between two identical runs."
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["plan_signature_stable_across_runs"],
+                "properties": {
+                  "plan_signature_stable_across_runs": { "type": "boolean" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["baseline_plan_signature"],
+                "properties": {
+                  "baseline_plan_signature": { "type": "boolean" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["headers_contain"],
+                "properties": {
+                  "headers_contain": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" },
+                    "description": "Response headers that must contain the given substrings."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["json_schema"],
+                "properties": {
+                  "json_schema": {
+                    "type": "object",
+                    "description": "A JSON Schema to validate the response body against."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["step", "step_assert"],
+                "properties": {
+                  "step": { "type": "integer", "description": "0-indexed step to assert against" },
+                  "step_assert": {
+                    "type": "array",
+                    "description": "Assertions to run against the specified step's response"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

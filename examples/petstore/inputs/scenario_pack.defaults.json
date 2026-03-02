@@ -1,0 +1,313 @@
+{
+  "name": "petstore-defaults",
+  "description": "Default smoke tests for the Petstore Python API. Tests cover the full contract — initially most will fail (501 Not Implemented) and should be fixed iteratively by the coder agent.",
+  "base_url": "http://localhost:8000",
+  "health_path": "/health",
+  "scenarios": [
+    {
+      "id": "health-check",
+      "name": "Health endpoint returns 200",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/health"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "json_contains": { "status": "ok" } }
+      ]
+    },
+    {
+      "id": "pet-find-by-status",
+      "name": "Find pets by status=available",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/findByStatus?status=available"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "headers_contain": { "Content-Type": "application/json" } }
+      ]
+    },
+    {
+      "id": "pet-create",
+      "name": "Create a pet",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "doggie",
+              "photoUrls": ["https://example.com/doggie.jpg"],
+              "status": "available",
+              "category": { "id": 1, "name": "Dogs" },
+              "tags": [{ "id": 1, "name": "friendly" }]
+            }
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "json_has_keys": ["id", "name", "photoUrls", "status"] },
+        { "json_contains": { "name": "doggie", "status": "available" } }
+      ]
+    },
+    {
+      "id": "pet-get-by-id",
+      "name": "Create a pet then retrieve by ID",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "buddy",
+              "photoUrls": ["https://example.com/buddy.jpg"],
+              "status": "available"
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/{{steps.0.json.id}}"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "status": 200 },
+        { "json_contains": { "name": "buddy" } }
+      ]
+    },
+    {
+      "id": "pet-update",
+      "name": "Create a pet, update it, verify update",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "original-name",
+              "photoUrls": ["https://example.com/pet.jpg"],
+              "status": "available"
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "PUT",
+            "path": "/api/v3/pet",
+            "json": {
+              "id": "{{steps.0.json.id}}",
+              "name": "updated-name",
+              "photoUrls": ["https://example.com/pet.jpg"],
+              "status": "pending"
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/{{steps.0.json.id}}"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "step": 1, "step_assert": [{ "status": 200 }] },
+        { "status": 200 },
+        { "json_contains": { "name": "updated-name", "status": "pending" } }
+      ]
+    },
+    {
+      "id": "pet-delete",
+      "name": "Create a pet, delete it, verify 404",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/pet",
+            "json": {
+              "name": "to-be-deleted",
+              "photoUrls": ["https://example.com/delete-me.jpg"],
+              "status": "available"
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "DELETE",
+            "path": "/api/v3/pet/{{steps.0.json.id}}"
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/{{steps.0.json.id}}"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "step": 1, "step_assert": [{ "status": 200 }] },
+        { "status": 404 }
+      ]
+    },
+    {
+      "id": "pet-not-found",
+      "name": "Get non-existent pet returns 404",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/99999999"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 404 }
+      ]
+    },
+    {
+      "id": "pet-find-by-tags",
+      "name": "Find pets by tags",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/pet/findByTags?tags=friendly"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 }
+      ]
+    },
+    {
+      "id": "store-inventory",
+      "name": "Get store inventory",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/store/inventory"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 },
+        { "headers_contain": { "Content-Type": "application/json" } }
+      ]
+    },
+    {
+      "id": "store-order-place-and-get",
+      "name": "Place an order then retrieve it",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/store/order",
+            "json": {
+              "petId": 1,
+              "quantity": 1,
+              "shipDate": "2026-01-15T00:00:00.000Z",
+              "status": "placed",
+              "complete": false
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/store/order/{{steps.0.json.id}}"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "status": 200 },
+        { "json_has_keys": ["id", "petId", "quantity", "status"] }
+      ]
+    },
+    {
+      "id": "user-create-and-get",
+      "name": "Create user then get by username",
+      "steps": [
+        {
+          "http": {
+            "method": "POST",
+            "path": "/api/v3/user",
+            "json": {
+              "username": "factoryuser",
+              "firstName": "Factory",
+              "lastName": "Tester",
+              "email": "factory@example.com",
+              "password": "test1234",
+              "phone": "555-0100",
+              "userStatus": 1
+            }
+          }
+        },
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/factoryuser"
+          }
+        }
+      ],
+      "assert": [
+        { "step": 0, "step_assert": [{ "status": 200 }] },
+        { "status": 200 },
+        { "json_contains": { "username": "factoryuser" } }
+      ]
+    },
+    {
+      "id": "user-login",
+      "name": "User login returns 200",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/login?username=theUser&password=12345"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 }
+      ]
+    },
+    {
+      "id": "user-logout",
+      "name": "User logout returns 200",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "/api/v3/user/logout"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 }
+      ]
+    }
+  ],
+  "timeouts": {
+    "health_check_seconds": 30,
+    "request_seconds": 10
+  },
+  "retry": {
+    "max_attempts": 1,
+    "backoff_ms": 500
+  }
+}

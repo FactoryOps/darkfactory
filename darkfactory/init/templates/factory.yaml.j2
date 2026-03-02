@@ -1,0 +1,24 @@
+project:
+  name: {{ project_name }}
+  display_name: {{ display_name }}
+
+service:
+  base_url: {{ base_url }}
+  health_path: {{ health_path }}
+  health_timeout: 60
+
+docker:
+  compose_file: docker/docker-compose.yml
+
+packs:
+  default: inputs/scenario_pack.defaults.json
+  # holdout: inputs/holdout/scenario_pack.holdout.json
+
+spec_dir: spec
+baselines_dir: baselines
+runs_dir: runs
+
+signature_fields:
+  - id
+  - name
+  - status

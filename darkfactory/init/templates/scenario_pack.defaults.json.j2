@@ -1,0 +1,32 @@
+{
+  "name": "{{ project_name }}",
+  "description": "Auto-generated smoke tests for {{ display_name }}",
+  "base_url": "{{ base_url }}",
+  "health_path": "{{ health_path }}",
+  "timeouts": {
+    "health_check_seconds": 30,
+    "request_seconds": 10,
+    "scenario_seconds": 60
+  },
+  "retry": {
+    "max_attempts": 3,
+    "backoff_ms": 1000
+  },
+  "scenarios": [
+    {
+      "id": "{{ project_name[:10] }}_001_health",
+      "name": "Health check returns 200",
+      "steps": [
+        {
+          "http": {
+            "method": "GET",
+            "path": "{{ health_path }}"
+          }
+        }
+      ],
+      "assert": [
+        { "status": 200 }
+      ]
+    }
+  ]
+}
