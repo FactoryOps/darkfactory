@@ -132,6 +132,8 @@ darkfactory auto \
 
 One command. Walk away. It runs tests, calls your LLM to triage failures, generates full-file patches, applies them, and retests — until everything passes or it gives up.
 
+> **⚠️ Token Usage**: Each `auto` run makes multiple LLM calls (test generation, triage, code repair). A typical Petstore run with default settings uses ~3–5 agent calls per repair cycle. The `--test-iterations` flag defaults to 1 to keep costs low. Claude Max ($20/mo) or Codex (free) work well for experimentation.
+
 ---
 
 ## Operating Modes
@@ -307,7 +309,7 @@ Internally, files are joined with `===FILE_BOUNDARY===` and written atomically (
 ## Safety Mechanisms
 
 - **Protected paths**: Spec files, inputs, and run artifacts cannot be modified by patches
-- **Iteration caps**: Test loop (default 10), repair loop (default 5) — it won't run forever
+- **Iteration caps**: Test loop (default 1), repair loop (default 5) — it won't run forever
 - **Oscillation detection**: Breaks the loop if the same failure signature recurs 3+ times
 - **Patch validation**: Full-file writes are validated (path safety, size limits, directory existence) before any file is written
 - **Multi-file atomicity**: When modifying multiple files, all are validated first — if any fails, none are written
