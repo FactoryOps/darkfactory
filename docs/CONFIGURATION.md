@@ -333,7 +333,7 @@ darkfactory repair --config factory.yaml --max-fix-iterations 5
 |------|----------|---------|-------------|
 | `--config` | No | `factory.yaml` | Path to `factory.yaml` |
 | `--max-fix-iterations` | No | `5` | Max repair cycles |
-| `--test-iterations` | No | `10` | Max test iterations per repair cycle |
+| `--test-iterations` | No | `1` | Max test iterations per repair cycle |
 | `--base-url` | No | from config | Override base URL |
 | `--agent-timeout` | No | `1800` | Seconds to wait for test agent response |
 | `--triage-timeout` | No | `1200` | Seconds to wait for triage agent response |
@@ -366,7 +366,7 @@ darkfactory auto --config factory.yaml \
 | `--coder-cmd` | No | `--agent-cmd` | Override LLM command for **code repair** agent |
 | `--skip-docker` | No | off | Don't start/stop Docker — assume service is already running |
 | `--max-fix-iterations` | No | `5` | Max repair cycles before giving up |
-| `--test-iterations` | No | `10` | Max test generation passes per repair cycle |
+| `--test-iterations` | No | `1` | Max test generation passes per repair cycle |
 | `--update-baseline` | No | off | Record/update baseline plan signatures |
 
 #### Per-Role Agent Commands

@@ -78,7 +78,7 @@ def loop(config_path: str, iterations: int, base_url: str | None, agent_timeout:
 @main.command()
 @click.option("--config", "config_path", default="factory.yaml", type=click.Path(), help="Path to factory.yaml.")
 @click.option("--max-fix-iterations", default=5, type=int, help="Max repair cycles.")
-@click.option("--test-iterations", default=10, type=int, help="Max test iterations per repair cycle.")
+@click.option("--test-iterations", default=1, type=int, help="Max test iterations per repair cycle (default: 1).")
 @click.option("--base-url", default=None, help="Override base URL.")
 @click.option("--agent-timeout", default=1800, type=int, help="Seconds to wait for test agent response (default: 1800).")
 @click.option("--triage-timeout", default=1200, type=int, help="Seconds to wait for triage agent response (default: 1200).")
@@ -118,7 +118,7 @@ def repair(config_path: str, max_fix_iterations: int, test_iterations: int,
 @click.option("--coder-cmd", default=None, help="Override agent for code repair.")
 @click.option("--skip-docker", is_flag=True, default=False, help="Don't start/stop Docker — assume service is already running.")
 @click.option("--max-fix-iterations", default=5, type=int, help="Max repair cycles before giving up (default: 5).")
-@click.option("--test-iterations", default=10, type=int, help="Max test generation passes per repair cycle (default: 10).")
+@click.option("--test-iterations", default=1, type=int, help="Max test generation passes per repair cycle (default: 1).")
 @click.option("--update-baseline", is_flag=True, default=False, help="Record/update baseline plan signatures.")
 def auto(config_path: str, agent_cmd: str, test_cmd: str | None,
          triage_cmd: str | None, coder_cmd: str | None, skip_docker: bool,
